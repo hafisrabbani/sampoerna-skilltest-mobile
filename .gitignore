@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Appium & WebdriverIO logs
+logs/
+*.log
+wdio-*-*-*-*-0-0.log
+
+# Allure report artifacts
+allure-results/
+allure-report/
+
+# App binaries (download separately)
+app/*.apk
+app/*.ipa
+app/*.aab
+
+# Environment variables
+.env
+.env.*
+
+# Editor & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Generated feature files (WDIO Cucumber precompilation)
+.features-gen/
