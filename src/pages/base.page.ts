@@ -10,25 +10,25 @@ export default class BasePage {
 
     async tap(selector: string): Promise<void> {
         const element = await $(selector);
-        await element.waitForDisplayed({ timeout: 15000 });
+        await element.waitForDisplayed({ timeout: 10000 });
         await element.click();
     }
 
     async tapElement(element: WebdriverIO.Element): Promise<void> {
-        await element.waitForDisplayed({ timeout: 15000 });
+        await element.waitForDisplayed({ timeout: 10000 });
         await element.click();
     }
 
     async enterText(selector: string, text: string): Promise<void> {
         const element = await $(selector);
-        await element.waitForDisplayed({ timeout: 15000 });
+        await element.waitForDisplayed({ timeout: 10000 });
         await element.clearValue();
         await element.setValue(text);
     }
 
     async getElementText(selector: string): Promise<string> {
         const element = await $(selector);
-        await element.waitForDisplayed({ timeout: 15000 });
+        await element.waitForDisplayed({ timeout: 10000 });
         return element.getText();
     }
 
@@ -41,7 +41,7 @@ export default class BasePage {
         }
     }
 
-    async waitForDisplayed(selector: string, timeout = 15000): Promise<WebdriverIO.Element> {
+    async waitForDisplayed(selector: string, timeout = 10000): Promise<WebdriverIO.Element> {
         const element = await $(selector);
         await element.waitForDisplayed({ timeout });
         return (await $(selector)) as unknown as WebdriverIO.Element;
@@ -106,7 +106,6 @@ export default class BasePage {
         const cx = Math.floor(location.x + size.width / 2);
         const cy = Math.floor(location.y + size.height / 2);
 
-        // Two-finger spread
         await browser.performActions([
             {
                 type: 'pointer',

@@ -11,21 +11,22 @@ class CheckoutPage extends BasePage {
     get continueButton(): ChainablePromiseElement { return $('~test-CONTINUE'); }
     get cancelButton(): ChainablePromiseElement { return $('~test-CANCEL'); }
 
-    get subtotalLabel(): ChainablePromiseElement { return $('~test-Item total label'); }
-    get taxLabel(): ChainablePromiseElement { return $('~test-Tax label'); }
-    get totalLabel(): ChainablePromiseElement { return $('~test-Total label'); }
+    get subtotalLabel(): ChainablePromiseElement { return $('//*[@content-desc="test-Item total label"] | //*[contains(@text, "Item total")]'); }
+    get taxLabel(): ChainablePromiseElement { return $('//*[@content-desc="test-Tax label"] | //*[contains(@text, "Tax:")]'); }
+    get totalLabel(): ChainablePromiseElement { return $('//*[@content-desc="test-Total label"] | //*[contains(@text, "Total:")]'); }
     get finishButton(): ChainablePromiseElement { return $('~test-FINISH'); }
 
     get backHomeButton(): ChainablePromiseElement { return $('~test-BACK HOME'); }
 
-    // ── scroll helper ─────────────────────────────────────────────────────────
     private async _scrollTo(description: string): Promise<void> {
         try {
-            await $(`android=new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().description("${description}"))`);
-        } catch { /* already visible */ }
+            if (await $(`~${description}`).isDisplayed()) return;
+            await this.scrollDown();
+            if (await $(`~${description}`).isDisplayed()) return;
+            await this.scrollDown();
+        } catch {}
     }
 
-    // ── page detection ────────────────────────────────────────────────────────
     async isOnStep1(): Promise<boolean> {
         try {
             return (await $('~test-First Name')).isDisplayed();
@@ -43,7 +44,6 @@ class CheckoutPage extends BasePage {
         } catch { return false; }
     }
 
-    // ── step 1 actions ────────────────────────────────────────────────────────
     async fillShippingInfo(
         firstName: string | null,
         lastName: string | null,
@@ -63,17 +63,14 @@ class CheckoutPage extends BasePage {
         await this.tap('~test-CANCEL');
     }
 
-    // ── step 2 actions ────────────────────────────────────────────────────────
     /** Cancel on step 2 — button is at the bottom, needs scroll */
     async tapCancelStep2(): Promise<void> {
         await this._scrollTo('test-CANCEL');
-        await browser.pause(300);
         await $('~test-CANCEL').click();
     }
 
     async tapFinish(): Promise<void> {
         await this._scrollTo('test-FINISH');
-        await browser.pause(300);
         await $('~test-FINISH').click();
     }
 
@@ -81,26 +78,21 @@ class CheckoutPage extends BasePage {
         await this.tap('~test-BACK HOME');
     }
 
-    // ── step 2 data ───────────────────────────────────────────────────────────
     async getSubtotalText(): Promise<string> {
         await this._scrollTo('test-Item total label');
-        const el = await $('~test-Item total label');
-        return el.getText();
+        return (await this.subtotalLabel).getText();
     }
 
     async getTaxText(): Promise<string> {
         await this._scrollTo('test-Tax label');
-        const el = await $('~test-Tax label');
-        return el.getText();
+        return (await this.taxLabel).getText();
     }
 
     async getTotalText(): Promise<string> {
         await this._scrollTo('test-Total label');
-        const el = await $('~test-Total label');
-        return el.getText();
+        return (await this.totalLabel).getText();
     }
 
-    // ── error handling ────────────────────────────────────────────────────────
     async getErrorText(): Promise<string> {
         try {
             const el = await $('~test-Error message');
@@ -117,7 +109,6 @@ class CheckoutPage extends BasePage {
         }
     }
 
-    // ── overview items ────────────────────────────────────────────────────────
     async getOverviewItems(): Promise<string[]> {
         const rows = await $$('~test-Item');
         const items: string[] = [];

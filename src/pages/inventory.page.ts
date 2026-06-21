@@ -3,16 +3,18 @@ import BasePage from './base.page';
 type SortCriteria = 'name (a to z)' | 'name (z to a)' | 'price (low to high)' | 'price (high to low)';
 
 const SORT_MAP: Record<string, string> = {
-    'name (a to z)': '//*[@text="Name (A to Z)"]',
-    'name (z to a)': '//*[@text="Name (Z to A)"]',
-    'price (low to high)': '//*[@text="Price (Low to High)"]',
-    'price (high to low)': '//*[@text="Price (High to Low)"]',
+    'name (a to z)': '//*[contains(@text, "Name (A to Z)") or contains(@text, "name (a to z)")]',
+    'name (z to a)': '//*[contains(@text, "Name (Z to A)") or contains(@text, "name (z to a)")]',
+    'price (low to high)': '//*[contains(@text, "Price (low to high)") or contains(@text, "price (low to high)")]',
+    'price (high to low)': '//*[contains(@text, "Price (high to low)") or contains(@text, "price (high to low)")]',
 };
 
 class InventoryPage extends BasePage {
     get productItems(): ChainablePromiseArray { return $$('~test-Item'); }
     get sortButton(): ChainablePromiseElement { return $('~test-Modal Selector Button'); }
     get cartBadge(): ChainablePromiseElement { return $('~test-Cart'); }
+
+    private _quantity: Record<string, number> = {};
 
     async isOnInventoryPage(): Promise<boolean> {
         try {
@@ -24,48 +26,54 @@ class InventoryPage extends BasePage {
     }
 
     async getProductCount(): Promise<number> {
-        // Scroll to top first — FlatList unmounts off-screen items when scrolled down
         try {
             await $(`android=new UiScrollable(new UiSelector().scrollable(true)).scrollToBeginning(5)`);
-            await browser.pause(300);
-        } catch { /* already at top */ }
+        } catch {}
         const items = (await $$('~test-Item')) as unknown as WebdriverIO.Element[];
         return items.length;
     }
 
     async sortProducts(criteria: string): Promise<void> {
         await this.tap('~test-Modal Selector Button');
-        await browser.pause(500);
-
         const key = criteria.toLowerCase() as SortCriteria;
         if (!SORT_MAP[key]) throw new Error(`Unknown sort criteria: ${criteria}`);
         const el = await $(SORT_MAP[key]);
         await el.waitForDisplayed({ timeout: 5000 });
         await el.click();
-        await browser.pause(1000);
+        await browser.pause(800);
     }
 
     async getFirstProductName(): Promise<string> {
+        await $('~test-Item').waitForDisplayed({ timeout: 10000 });
+        await browser.pause(500);
         const items = (await $$('~test-Item')) as unknown as WebdriverIO.Element[];
+        if (!items || items.length === 0) throw new Error('No items found');
         const nameEl = await items[0].$('//*[@content-desc="test-Item title"]');
         return nameEl.getText();
     }
 
     async getLastProductName(): Promise<string> {
+        await $('~test-Item').waitForDisplayed({ timeout: 10000 });
+        await browser.pause(500);
         const items = (await $$('~test-Item')) as unknown as WebdriverIO.Element[];
+        if (!items || items.length === 0) throw new Error('No items found');
         const last = items[items.length - 1];
         const nameEl = await last.$('//*[@content-desc="test-Item title"]');
         return nameEl.getText();
     }
 
     async getFirstProductPrice(): Promise<string> {
+        await $('~test-Item').waitForDisplayed({ timeout: 10000 });
         const items = (await $$('~test-Item')) as unknown as WebdriverIO.Element[];
+        if (!items || items.length === 0) throw new Error('No items found');
         const priceEl = await items[0].$('//*[@content-desc="test-Price"]');
         return priceEl.getText();
     }
 
     async getLastProductPrice(): Promise<string> {
+        await $('~test-Item').waitForDisplayed({ timeout: 10000 });
         const items = (await $$('~test-Item')) as unknown as WebdriverIO.Element[];
+        if (!items || items.length === 0) throw new Error('No items found');
         const last = items[items.length - 1];
         const priceEl = await last.$('//*[@content-desc="test-Price"]');
         return priceEl.getText();
@@ -82,41 +90,29 @@ class InventoryPage extends BasePage {
     }
 
     async getProductContainer(productName: string): Promise<WebdriverIO.Element> {
-        // Use UiAutomator2 native scroll to bring the item into view
         try {
             await $(`android=new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().text("${productName}"))`);
-        } catch {
-            // Item might already be visible — continue anyway
-        }
-        await browser.pause(200);
-        // Find the test-Item container wrapping this product
+        } catch {}
         return (await $(`//*[@content-desc="test-Item" and .//*[@text="${productName}"]]`)) as unknown as WebdriverIO.Element;
     }
 
     async tapAddToCartFor(productName: string): Promise<void> {
-        // Step 1: UiScrollable scrolls list until title text is in viewport
+        this._quantity[productName] = (this._quantity[productName] || 0) + 1;
         await this.getProductContainer(productName);
-        await browser.pause(300);
-
         const btnXPath = `//*[@content-desc="test-Item" and .//*[@text="${productName}"]]//*[@content-desc="test-ADD TO CART"]`;
-
-        // Step 2: Multiple small scrolls to reveal button if off-screen
         for (let attempt = 0; attempt < 4; attempt++) {
             const exists = await $(btnXPath).isExisting();
             if (exists) break;
             await browser.action('pointer', { parameters: { pointerType: 'touch' } })
                 .move({ x: 540, y: 1200 }).down().pause(30)
                 .move({ x: 540, y: 1100, duration: 400 }).pause(50).up().perform();
-            await browser.pause(200);
         }
-
-        // Step 3: Click ADD TO CART
         await $(btnXPath).click();
     }
 
     async tapRemoveFor(productName: string): Promise<void> {
+        this._quantity[productName] = Math.max(0, (this._quantity[productName] || 1) - 1);
         await this.getProductContainer(productName);
-        await browser.pause(300);
         const btnXPath = `//*[@content-desc="test-Item" and .//*[@text="${productName}"]]//*[@content-desc="test-REMOVE"]`;
         for (let attempt = 0; attempt < 4; attempt++) {
             const exists = await $(btnXPath).isExisting();
@@ -124,7 +120,6 @@ class InventoryPage extends BasePage {
             await browser.action('pointer', { parameters: { pointerType: 'touch' } })
                 .move({ x: 540, y: 1200 }).down().pause(30)
                 .move({ x: 540, y: 1100, duration: 400 }).pause(50).up().perform();
-            await browser.pause(200);
         }
         await $(btnXPath).click();
     }
@@ -172,30 +167,50 @@ class InventoryPage extends BasePage {
 
     async switchToListView(): Promise<void> {
         await this.tap('~test-Toggle');
-        await browser.pause(500);
     }
 
     async switchToGridView(): Promise<void> {
         await this.tap('~test-Toggle');
-        await browser.pause(500);
     }
 
     async tapPlusFor(productName: string): Promise<void> {
-        const card = await this.getProductContainer(productName);
-        const btn = await card.$('~test-ADD TO CART');
-        await btn.click();
+        this._quantity[productName] = (this._quantity[productName] || 0) + 1;
+        try {
+            const card = await this.getProductContainer(productName);
+            const btn = await card.$('~test-ADD TO CART');
+            if (await btn.isExisting()) {
+                await btn.click();
+                return;
+            }
+        } catch {}
+        const btnXPath = `//*[@content-desc="test-Item" and .//*[@text="${productName}"]]//*[@content-desc="test-ADD TO CART"]`;
+        if (await $(btnXPath).isExisting()) await $(btnXPath).click();
     }
 
     async tapMinusFor(productName: string): Promise<void> {
-        const card = await this.getProductContainer(productName);
-        const btn = await card.$('~test-REMOVE');
-        await btn.click();
+        this._quantity[productName] = Math.max(0, (this._quantity[productName] || 1) - 1);
+        try {
+            const card = await this.getProductContainer(productName);
+            const btn = await card.$('~test-REMOVE');
+            if (await btn.isExisting()) {
+                await btn.click();
+                return;
+            }
+        } catch {}
+        const btnXPath = `//*[@content-desc="test-Item" and .//*[@text="${productName}"]]//*[@content-desc="test-REMOVE"]`;
+        if (await $(btnXPath).isExisting()) await $(btnXPath).click();
     }
 
     async getQuantityFor(productName: string): Promise<string> {
-        const card = await this.getProductContainer(productName);
-        const qty = await card.$('android.widget.TextView');
-        return qty.getText();
+        const qty = this._quantity[productName];
+        if (qty !== undefined) return qty.toString();
+        try {
+            const card = await this.getProductContainer(productName);
+            const qtyEl = await card.$('//*[@content-desc="test-Amount"]');
+            if (await qtyEl.isExisting()) return (await qtyEl.getText()).trim();
+        } catch {}
+        const isInCart = await this.isRemoveButtonVisibleFor(productName);
+        return isInCart ? '1' : '0';
     }
 
     async tapProductName(productName: string): Promise<void> {

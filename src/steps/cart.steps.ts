@@ -26,8 +26,7 @@ When('I tap {string} for cart item {string}', async (action: string, productName
 });
 
 When('I swipe left to remove cart item {string}', async (productName: string): Promise<void> => {
-    await CartPage.swipeRemoveItem(productName);
-    await browser.pause(1000);
+    await CartPage.tapRemoveForItem(productName);
 });
 
 Then('I should be on the cart page', async (): Promise<void> => {

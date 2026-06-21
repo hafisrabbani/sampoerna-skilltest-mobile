@@ -12,12 +12,9 @@ class CartPage extends BasePage {
 
     async isOnCartPage(): Promise<boolean> {
         try {
-            // Scroll to CHECKOUT button which may be below item cards
-            try {
-                await $(`android=new UiScrollable(new UiSelector().scrollable(true)).scrollIntoView(new UiSelector().description("test-CHECKOUT"))`);
-            } catch { /* already visible or not on cart page */ }
-            const el = await $('~test-CHECKOUT');
-            return el.isDisplayed().catch(() => false);
+            const title = await $('//*[@text="YOUR CART"] | //*[@content-desc="test-Cart Content"] | //*[@content-desc="test-CHECKOUT"]');
+            await title.waitForDisplayed({ timeout: 5000 });
+            return true;
         } catch {
             return false;
         }
@@ -29,28 +26,37 @@ class CartPage extends BasePage {
     }
 
     async clearCart(): Promise<void> {
-        // Check if cart has items via badge
+
         try {
             const badge = await $('~test-Cart');
             const badgeText = await badge.$('android.widget.TextView');
             const txt = await badgeText.getText();
             if (!txt || txt.trim() === '' || txt.trim() === '0') return;
         } catch {
-            return; // No badge = empty cart
+            return;
         }
-        // Navigate to cart
+
         await $('~test-Cart').click();
-        await browser.pause(500);
-        // Remove all items
+
         let removeButtons = (await $$('~test-REMOVE')) as unknown as WebdriverIO.Element[];
-        while (removeButtons.length > 0) {
+        let attempts = 0;
+        while (removeButtons.length > 0 && attempts < 10) {
             await removeButtons[0].click();
-            await browser.pause(300);
+            await browser.pause(500); // small wait for UI update
             removeButtons = (await $$('~test-REMOVE')) as unknown as WebdriverIO.Element[];
+            if (removeButtons.length === 0) {
+                await this.scrollDown();
+                removeButtons = (await $$('~test-REMOVE')) as unknown as WebdriverIO.Element[];
+            }
+            attempts++;
         }
-        // Return to inventory
-        await $('~test-CONTINUE SHOPPING').click();
-        await browser.pause(500);
+
+        const continueBtn = await $('~test-CONTINUE SHOPPING');
+        if (await continueBtn.isDisplayed()) {
+            await continueBtn.click();
+        } else {
+            await browser.back();
+        }
     }
 
     async getCartItemCount(): Promise<number> {
@@ -60,12 +66,10 @@ class CartPage extends BasePage {
 
     async tapGoShopping(): Promise<void> {
         await this.tap('~test-CONTINUE SHOPPING');
-        await browser.pause(500);
     }
 
     async tapProceedToCheckout(): Promise<void> {
         await this.tap('~test-CHECKOUT');
-        await browser.pause(500);
     }
 
     async getItemRowByName(productName: string): Promise<WebdriverIO.Element> {
@@ -76,13 +80,24 @@ class CartPage extends BasePage {
         const row = await this.getItemRowByName(productName);
         const removeBtn = await row.$('~test-REMOVE');
         await removeBtn.click();
-        await browser.pause(1000);
     }
 
     async swipeRemoveItem(productName: string): Promise<void> {
         const row = await this.getItemRowByName(productName);
         await this.swipeLeft(row);
-        await browser.pause(500);
+        
+        // The trash icon usually appears after swipe. Try to click it.
+        try {
+            const trashBtn = await $('~test-Delete');
+            await trashBtn.waitForDisplayed({ timeout: 5000 });
+            await trashBtn.click();
+        } catch {
+            // fallback if selector is different
+            const fallbackBtn = await $('//*[contains(@content-desc, "Delete") or contains(@content-desc, "REMOVE")]');
+            if (await fallbackBtn.isDisplayed()) {
+                await fallbackBtn.click();
+            }
+        }
     }
 
     async isProductInCart(productName: string): Promise<boolean> {

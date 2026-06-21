@@ -25,12 +25,12 @@ Feature: Inventory / Products Screen
 
   @positive
   Scenario: M-INV-004 Sort products by Price Low to High
-    When I sort products by "Price (Low to High)"
+    When I sort products by "Price (low to high)"
     Then all product prices should be sorted ascending
 
   @positive
   Scenario: M-INV-005 Sort products by Price High to Low
-    When I sort products by "Price (High to Low)"
+    When I sort products by "Price (high to low)"
     Then all product prices should be sorted descending
 
   @edge

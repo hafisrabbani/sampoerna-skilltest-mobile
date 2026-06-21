@@ -27,3 +27,4 @@ Thumbs.db
 
 # Generated feature files (WDIO Cucumber precompilation)
 .features-gen/
+logs.txt

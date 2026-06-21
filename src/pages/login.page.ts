@@ -6,53 +6,56 @@ class LoginPage extends BasePage {
     get loginButton(): ChainablePromiseElement { return $('~test-LOGIN'); }
     get errorMessage(): ChainablePromiseElement { return $('~test-Error message'); }
 
-    /**
-     * Smart navigation to login screen.
-     * App may start on inventory (saved session) or login screen.
-     * If on inventory, logout first.
-     */
     async navigateToLoginScreen(): Promise<void> {
-        await browser.pause(2000);
-
-        // Already on login screen?
         try {
-            if (await (await this.usernameInput).isDisplayed()) return;
+            await (await this.usernameInput).waitForDisplayed({ timeout: 5000 });
+            return;
         } catch {}
 
-        // Helper: try menu → logout
+        try {
+            await $('~test-PRODUCTS').waitForDisplayed({ timeout: 3000 });
+        } catch {}
+
         const tryMenuLogout = async (): Promise<boolean> => {
             try {
                 const menuEl = await $('~test-Menu');
                 if (!(await menuEl.isDisplayed())) return false;
                 await menuEl.click();
-                await browser.pause(800);
                 const logoutEl = await $('~test-LOGOUT');
                 await logoutEl.waitForDisplayed({ timeout: 6000 });
                 await logoutEl.click();
-                await browser.pause(1500);
+                await (await this.usernameInput).waitForDisplayed({ timeout: 8000 });
                 return true;
             } catch { return false; }
         };
 
-        // First attempt: logout from current screen (works on inventory/root)
         if (await tryMenuLogout()) return;
 
-        // Menu not visible — we're on a pushed screen (cart, checkout, product detail).
-        // Press Android back button to return to inventory, then retry.
         for (let i = 0; i < 5; i++) {
             try {
                 const onInventory = await $('~test-PRODUCTS').isDisplayed().catch(() => false);
                 if (onInventory) break;
+                const onLogin = await (await this.usernameInput).isDisplayed().catch(() => false);
+                if (onLogin) return;
             } catch {}
             await browser.back();
-            await browser.pause(800);
+            await browser.pause(500);
         }
 
-        // Second attempt: logout from inventory
         if (await tryMenuLogout()) return;
 
-        // Final wait for login screen (in case we're already there after back presses)
-        await (await this.usernameInput).waitForDisplayed({ timeout: 30000 });
+        try {
+            const onLogin = await (await this.usernameInput).isDisplayed().catch(() => false);
+            if (onLogin) return;
+        } catch {}
+
+        try {
+            await browser.terminateApp('com.swaglabsmobileapp');
+            await browser.activateApp('com.swaglabsmobileapp');
+            await (await this.usernameInput).waitForDisplayed({ timeout: 20000 });
+        } catch {
+            await (await this.usernameInput).waitForDisplayed({ timeout: 10000 });
+        }
     }
 
     async login(username: string | null, password: string | null): Promise<void> {
@@ -80,7 +83,7 @@ class LoginPage extends BasePage {
     async getErrorText(): Promise<string> {
         const el = await this.errorMessage;
         await el.waitForDisplayed({ timeout: 10000 });
-        // Container getText() may return '' — get text from child TextView
+
         const direct = await el.getText().catch(() => '');
         if (direct.trim()) return direct.trim();
         try {
@@ -99,11 +102,9 @@ class LoginPage extends BasePage {
 
     async logout(): Promise<void> {
         await this.tap('~test-Menu');
-        await browser.pause(500);
         const logoutItem = await $('~test-LOGOUT');
         await logoutItem.waitForDisplayed({ timeout: 10000 });
         await logoutItem.click();
-        await browser.pause(1000);
     }
 }
 

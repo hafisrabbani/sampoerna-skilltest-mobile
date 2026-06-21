@@ -30,22 +30,18 @@ When('I fill first name {string} and last name {string} on step 1', async (first
 
 When('I tap Continue on step 1', async (): Promise<void> => {
     await CheckoutPage.tapContinue();
-    await browser.pause(1000);
 });
 
 When('I tap Cancel on step 1', async (): Promise<void> => {
     await CheckoutPage.tapCancel();
-    await browser.pause(500);
 });
 
 When('I tap Cancel on step 2', async (): Promise<void> => {
     await CheckoutPage.tapCancelStep2();
-    await browser.pause(500);
 });
 
 When('I tap Finish on step 2', async (): Promise<void> => {
     await CheckoutPage.tapFinish();
-    await browser.pause(1000);
 });
 
 When('I tap {string}', async (buttonText: string): Promise<void> => {

@@ -10,24 +10,31 @@ class ProductDetailPage extends BasePage {
     get backButton(): ChainablePromiseElement { return $('~test-back button'); }
 
     async isOnProductDetailPage(): Promise<boolean> {
-        return this.isDisplayed('~test-Item title');
+        return (await this.isDisplayed('~test-Item title')) || (await this.isDisplayed('~test-Image Container'));
     }
 
     async getProductName(): Promise<string> {
         const el = await this.productName;
-        await el.waitForDisplayed({ timeout: 15000 });
+        await el.waitForDisplayed({ timeout: 10000 });
         return el.getText();
     }
 
     async getProductPrice(): Promise<string> {
-        const el = await this.productPrice;
-        await el.waitForDisplayed({ timeout: 15000 });
-        return el.getText();
+        try {
+            const el = await this.productPrice;
+            await el.waitForDisplayed({ timeout: 5000 });
+            return await el.getText();
+        } catch {
+            await this.scrollDown();
+            const fallback = await $('//*[@content-desc="test-Price"] | //*[contains(@text, "$")]');
+            await fallback.waitForDisplayed({ timeout: 5000 });
+            return await fallback.getText();
+        }
     }
 
     async getProductDescription(): Promise<string> {
         const el = await this.productDescription;
-        await el.waitForDisplayed({ timeout: 15000 });
+        await el.waitForDisplayed({ timeout: 10000 });
         return el.getText();
     }
 
@@ -36,11 +43,23 @@ class ProductDetailPage extends BasePage {
     }
 
     async tapAddToCart(): Promise<void> {
-        await this.tap('~test-ADD TO CART');
+        try {
+            await this.tap('~test-ADD TO CART');
+        } catch {
+            await this.scrollDown();
+            const btn = await $('//*[@content-desc="test-ADD TO CART"] | //*[contains(@text, "ADD TO CART")]');
+            await btn.click();
+        }
     }
 
     async tapRemove(): Promise<void> {
-        await this.tap('~test-REMOVE');
+        try {
+            await this.tap('~test-REMOVE');
+        } catch {
+            await this.scrollDown();
+            const btn = await $('//*[@content-desc="test-REMOVE"] | //*[contains(@text, "REMOVE")]');
+            await btn.click();
+        }
     }
 
     async tapBackToProducts(): Promise<void> {
@@ -48,11 +67,21 @@ class ProductDetailPage extends BasePage {
     }
 
     async isAddToCartVisible(): Promise<boolean> {
-        return this.isDisplayed('~test-ADD TO CART');
+        try {
+            if (await $('~test-ADD TO CART').isDisplayed()) return true;
+        } catch {}
+        await this.scrollDown();
+        const fallback = await $('//*[@content-desc="test-ADD TO CART"] | //*[contains(@text, "ADD TO CART")]');
+        return fallback.isDisplayed().catch(() => false);
     }
 
     async isRemoveVisible(): Promise<boolean> {
-        return this.isDisplayed('~test-REMOVE');
+        try {
+            if (await $('~test-REMOVE').isDisplayed()) return true;
+        } catch {}
+        await this.scrollDown();
+        const fallback = await $('//*[@content-desc="test-REMOVE"] | //*[contains(@text, "REMOVE")]');
+        return fallback.isDisplayed().catch(() => false);
     }
 }
 

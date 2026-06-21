@@ -22,7 +22,7 @@ const MENU_MAP: Record<string, string> = {
 };
 
 class NavigationPage extends BasePage {
-    // Side menu accessibility IDs (all UPPERCASE)
+
     get menuButton(): ChainablePromiseElement { return $('~test-Menu'); }
     get closeButton(): ChainablePromiseElement { return $('~test-Close'); }
     get allItemsLink(): ChainablePromiseElement { return $('~test-ALL ITEMS'); }
@@ -36,12 +36,10 @@ class NavigationPage extends BasePage {
 
     async openMenu(): Promise<void> {
         await this.tap('~test-Menu');
-        await browser.pause(500);
     }
 
     async closeMenu(): Promise<void> {
         await this.tap('~test-Close');
-        await browser.pause(300);
     }
 
     async isMenuOpen(): Promise<boolean> {
@@ -57,7 +55,6 @@ class NavigationPage extends BasePage {
         const el = await $(selector);
         await el.waitForDisplayed({ timeout: 8000 });
         await el.click();
-        await browser.pause(1000);
     }
 
     async isWebViewScreenOpen(): Promise<boolean> {

@@ -14,7 +14,7 @@ Given('I am logged in as {string}', async (username: string): Promise<void> => {
         async () => InventoryPage.isOnInventoryPage(),
         { timeout: 60000, timeoutMsg: `Login as ${username} failed or took too long` },
     );
-    await CartPage.clearCart(); // Reset cart state between scenarios
+    await CartPage.clearCart();
 });
 
 When('I leave the username field empty', async (): Promise<void> => {
@@ -62,17 +62,17 @@ Then('I should remain on the login screen', async (): Promise<void> => {
 Then('I should be navigated to the products inventory screen', async (): Promise<void> => {
     await browser.waitUntil(
         async () => InventoryPage.isOnInventoryPage(),
-        { timeout: 20000, timeoutMsg: 'Did not navigate to inventory screen' },
+        { timeout: 40000, timeoutMsg: 'Did not navigate to inventory screen' },
     );
 });
 
 Then('the screen title should show {string}', async (expected: string): Promise<void> => {
-    // App uppercases screen titles; use accessibility ID (test-PRODUCTS) which is reliable
+
     const accessId = `~test-${expected.toUpperCase()}`;
     try {
         await $(accessId).waitForDisplayed({ timeout: 10000 });
     } catch {
-        // Fallback: case-insensitive text search
+
         const el = await $(`//*[contains(translate(@text,'abcdefghijklmnopqrstuvwxyz','ABCDEFGHIJKLMNOPQRSTUVWXYZ'),'${expected.toUpperCase()}')]`);
         await el.waitForDisplayed({ timeout: 5000 });
     }
@@ -111,7 +111,6 @@ When('I tap the Remove button for {string}', async (productName: string): Promis
 });
 
 Then('the Remove button should still be visible for {string}', async (productName: string): Promise<void> => {
-    await browser.pause(1000);
     const visible = await InventoryPage.isRemoveButtonVisibleFor(productName);
     expect(visible).toBe(true);
 });

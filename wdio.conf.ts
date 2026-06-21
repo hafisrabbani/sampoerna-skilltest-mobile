@@ -21,18 +21,19 @@ export const config: Options.Testrunner = {
         'appium:appPackage': 'com.swaglabsmobileapp',
         'appium:appActivity': 'com.swaglabsmobileapp.SplashActivity',
         'appium:newCommandTimeout': 240,
-        'appium:noReset': false,
+        'appium:noReset': true,
         'appium:fullReset': false,
         'appium:uiautomator2ServerInstallTimeout': 60000,
         'appium:uiautomator2ServerLaunchTimeout': 60000,
         'appium:skipUnlock': true,
         'appium:disableWindowAnimation': true,
+        'appium:autoGrantPermissions': true,
     }],
 
     // ── Logging ───────────────────────────────────────────────────────────────
     logLevel: 'warn',
     bail: 0,
-    waitforTimeout: 15000,
+    waitforTimeout: 10000,
     connectionRetryTimeout: 120000,
     connectionRetryCount: 3,
 
